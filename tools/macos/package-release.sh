@@ -65,3 +65,18 @@ ditto -x -k "$zip" unpacked
 shasum -a 256 "$zip" > "$zip.sha256"
 mv "$zip" "$zip.sha256" "$out/"
 echo "Verified $out/$zip"
+
+# Fork-only validation for issue #838. Do not merge this change upstream.
+cd "$out/../.."
+test "$(git rev-parse HEAD:crates/winmac-gpu/src/frame.rs)" = bca8e0329879eb75cfce1e1a0bf02216b6c1d65c
+echo "Validating frame source from 0fe652a103e0cec7bad7673a8d4880485593ff9f"
+rustup toolchain install 1.98.1 --profile minimal
+export CARGO_PROFILE_TEST_DEBUG=0
+for run in {1..10}; do
+    echo "Focused frame test run $run/10"
+    cargo +1.98.1 test --locked -p winmac-gpu --lib frame::tests
+done
+echo "Focused frame test diagnostics"
+cargo +1.98.1 test --locked -p winmac-gpu --lib --features diagnostics frame::tests
+echo "Broader GPU unit suite"
+cargo +1.98.1 test --locked -p winmac-gpu --lib
